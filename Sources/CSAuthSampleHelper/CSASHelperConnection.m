@@ -53,8 +53,8 @@ static NSString * const currentCommandKey = @"com.charlessoft.CSAuthSample.curre
     
     // Create an authorization ref from that the external form data contained within.
     AuthorizationRef authRef = NULL;
-    OSStatus err = AuthorizationCreateFromExternalForm(authData.bytes, &authRef);
-    
+    OSStatus err = AuthorizationCreateFromExternalForm((const AuthorizationExternalForm *)authData.bytes, &authRef);
+
     if (err != errAuthorizationSuccess) {
         return CSASConvertOSStatus(err);
     }
@@ -64,7 +64,7 @@ static NSString * const currentCommandKey = @"com.charlessoft.CSAuthSample.curre
         return [self _checkAuthorization:authRef forCommand:self.currentCommand];
     }
     @finally {
-        OSStatus junk = AuthorizationFree(authRef, 0);
+        OSStatus junk = AuthorizationFree(authRef, (AuthorizationFlags)0);
         assert(junk == errAuthorizationSuccess);
     }
 }
@@ -84,7 +84,7 @@ static NSString * const currentCommandKey = @"com.charlessoft.CSAuthSample.curre
     oneRight.name = (const char * _Nonnull)authRight.name.UTF8String;
     assert(oneRight.name != NULL);
     
-    AuthorizationFlags flags = kAuthorizationFlagExtendRights | kAuthorizationFlagInteractionAllowed;
+    AuthorizationFlags flags = (AuthorizationFlags)(kAuthorizationFlagExtendRights | kAuthorizationFlagInteractionAllowed);
     OSStatus err = AuthorizationCopyRights(auth, &rights, NULL, flags, NULL);
     
     if (err != errAuthorizationSuccess) {
