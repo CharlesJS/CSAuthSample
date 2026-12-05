@@ -113,9 +113,19 @@ static NSString * const rightValueKey = @"com.charlessoft.CSAuthSample.CSASComma
                 cfBundle = CFBundleCreate(kCFAllocatorDefault, (__bridge CFURLRef)bundle.bundleURL);
             }
         }
-        
-        OSStatus err = AuthorizationRightGet(rightName, NULL);
-        if (err == errAuthorizationDenied) {
+
+        CFDictionaryRef rightsDict = nil;
+        BOOL dictMatches;
+        OSStatus err = AuthorizationRightGet(rightName, &rightsDict);
+        if (err == errAuthorizationSuccess) {
+            NSArray<NSString *> *rule = (__bridge NSArray *)CFDictionaryGetValue(rightsDict, @kAuthorizationRightRule);
+            dictMatches = [rule isEqualToArray:@[eachRight.rule]];
+        } else {
+            rightsDict = nil; // clear variable in case it was incompletely created
+            dictMatches = NO;
+        }
+
+        if (!dictMatches) {
             err = AuthorizationRightSet(
                                         authRef,
                                         rightName,
@@ -125,15 +135,14 @@ static NSString * const rightValueKey = @"com.charlessoft.CSAuthSample.CSASComma
                                         (__bridge CFStringRef)tableName
                                         );
             assert(err == errAuthorizationSuccess);
-        } else {
-            // A right already exists (err == noErr) or any other error occurs, we
-            // assume that it has been set up in advance by the system administrator or
-            // this is the second time we've run.  Either way, there's nothing more for
-            // us to do.
         }
         
         if (cfBundle != NULL) {
             CFRelease(cfBundle);
+        }
+
+        if (rightsDict != NULL) {
+            CFRelease(rightsDict);
         }
     }
 }
